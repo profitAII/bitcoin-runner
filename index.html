@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Bitcoin Runner</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Arial', sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background-color: #f0f0f0;
+      touch-action: manipulation;
+      overflow: hidden;
+    }
+
+    #game-container {
+      width: 100%;
+      max-width: 800px;
+      height: 400px;
+      position: relative;
+      overflow: hidden;
+      border: 10px solid #ccc;
+      border-radius: 12px;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+      background-color: black;
+    }
+
+    /* Ekran startowy */
+    #start-screen {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #000000, #1a1a1a, #000000);
+      z-index: 10;
+      text-align: center;
+      padding: 20px;
+      color: white;
+    }
+
+    .bitcoin-logo {
+      font-size: 6rem;
+      font-weight: bold;
+      color: #f67b00;
+      margin-bottom: 10px;
+      text-shadow: 0 0 10px rgba(246, 123, 0, 0.7);
+    }
+
+    #start-screen h1 {
+      font-size: 2.5rem;
+      color: #f67b00;
+      margin-bottom: 10px;
+      text-shadow: 0 0 10px rgba(246, 123, 0, 0.7);
+    }
+
+    #start-screen p {
+      color: #ddd;
+      margin-bottom: 15px;
+      font-size: 1.1rem;
+    }
+
+    #start-screen input {
+      padding: 10px;
+      margin: 10px 0;
+      width: 80%;
+      max-width: 300px;
+      border: 2px solid #ddd;
+      border-radius: 6px;
+      font-size: 1rem;
+      background-color: rgba(255,255,255,0.1);
+      color: white;
+    }
+
+    #start-button {
+      padding: 12px 24px;
+      background-color: #f67b00;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 1.2rem;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(246, 123, 0, 0.5);
+      transition: transform 0.2s;
+    }
+
+    #start-button:hover {
+      transform: scale(1.05);
+    }
+
+    /* Przycisk w prawym dolnym rogu */
+    #twitter-badge {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      background-color: black;
+      color: white;
+      padding: 5px 10px;
+      border-radius: 4px;
+      font-size: 0.9rem;
+      box-shadow: 0 0 5px rgba(0,0,0,0.5);
+    }
+
+    /* Game Over Screen */
+    #game-over-screen {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #000000, #1a1a1a, #000000);
+      z-index: 11;
+      text-align: center;
+      padding: 20px;
+      color: white;
+    }
+
+    #game-over-screen h1 {
+      font-size: 2rem;
+      color: #f67b00;
+      text-shadow: 0 0 10px rgba(246, 123, 0, 0.7);
+    }
+
+    #game-over-screen p {
+      margin: 10px 0;
+      font-size: 1.1rem;
+      color: #ddd;
+    }
+
+    .twitter-btn {
+      background-color: #1da1f2;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+
+    /* Top 10 – wspólny tytuł i dwie kolumny */
+    .top10-container {
+      display: flex;
+      justify-content: space-around;
+      width: 100%;
+      max-width: 400px;
+      margin: 15px auto 0;
+      font-size: 0.9rem;
+    }
+
+    .top10-column {
+      width: 45%;
+      text-align: left;
+    }
+
+    .top10-column h4 {
+      color: #f67b00;
+      margin-bottom: 5px;
+      font-size: 1rem;
+      text-align: center;
+    }
+
+    .top10-column ol {
+      list-style: decimal;
+      padding-left: 15px;
+      margin: 5px 0;
+      color: #fff;
+    }
+
+    .top10-column li {
+      padding: 2px 0;
+      color: #ddd;
+    }
+
+    /* Obszar gry */
+    #game-area {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      display: none;
+    }
+
+    #score {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 1.5rem;
+      color: #fff;
+      z-index: 5;
+    }
+
+    #leaderboard {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 0.9rem;
+      color: #ddd;
+      z-index: 5;
+      width: 150px;
+    }
+
+    #leaderboard h3 {
+      font-size: 1rem;
+      margin-bottom: 5px;
+    }
+
+    #leaderboard ol {
+      list-style: none;
+      padding: 0;
+    }
+
+    #leaderboard li {
+      background: #333;
+      padding: 4px 6px;
+      margin: 2px 0;
+      border-radius: 4px;
+      font-size: 0.9rem;
+      color: #fff;
+    }
+
+    .instructions {
+      position: absolute;
+      bottom: 10px;
+      width: 100%;
+      text-align: center;
+      font-size: 0.8rem;
+      color: #aaa;
+    }
+
+    /* Gracz – Bitcoin */
+    #player {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      left: 50px;
+      bottom: 50px;
+      background-color: #f67b00;
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: white;
+      font-size: 18px;
+      font-weight: bold;
+      z-index: 2;
+      box-shadow: 0 0 5px rgba(0,0,0,0.2);
+    }
+
+    /* Kucnięcie */
+    #player.ducking {
+      height: 15px;
+      width: 30px;
+      bottom: 65px !important;
+      border-radius: 5px;
+    }
+
+    /* Przeszkody – słupki */
+    .obstacle {
+      position: absolute;
+      width: 20px;
+      right: 0;
+      background-color: #d32f2f; /* czerwony */
+      border-radius: 2px 2px 0 0;
+    }
+
+    .obstacle.green {
+      background-color: #388e3c; /* zielony */
+    }
+
+    .ground {
+      position: absolute;
+      width: 100%;
+      height: 50px;
+      bottom: 0;
+      background-color: #eee;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <!-- Ekran startowy -->
+    <div id="start-screen">
+      <div class="bitcoin-logo">₿</div>
+      <h1>Bitcoin Runner</h1>
+      <p>Unikaj czerwonych i zielonych słupków wykresowych!</p>
+      <input type="text" id="nickname" placeholder="Twój nick (np. @ProfitAII)" maxlength="15" />
+      <button id="start-button">ZACZNIJ GRĘ</button>
+      <div id="twitter-badge">@ProfitAII on X</div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="game-over-screen">
+      <h1>Game Over</h1>
+      <p id="final-score">Twój wynik: 0</p>
+      <p id="best-score">Twój rekord: 0</p>
+      <button id="restart-button">Zagraj ponownie</button>
+      <button class="twitter-btn" id="tweet-score-btn">🐦 Tweetuj wynik</button>
+
+      <!-- TOP 10 – wspólny tytuł -->
+      <div class="top10-container">
+        <div class="top10-column">
+          <h4>TOP 10</h4>
+          <ol id="top10-left"></ol>
+        </div>
+        <div class="top10-column">
+          <h4>&nbsp;</h4>
+          <ol id="top10-right"></ol>
+        </div>
+      </div>
+    </div>
+
+    <!-- Obszar gry -->
+    <div id="game-area">
+      <div id="score">0</div>
+      <div id="leaderboard">
+        <h3>Top 3:</h3>
+        <ol id="leaderboard-list"></ol>
+      </div>
+      <div id="player">₿</div>
+      <div class="ground"></div>
+      <div class="instructions">
+        Góra: SPACJA / ↑ / Dotknij góry<br>
+        Dół: ↓ / S / Dotknij dołu
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Dźwięki
+    const soundMove = new Audio('https://assets.mixkit.co/sfx/preview/mixkit-arcade-retro-move-2099.mp3');
+    const soundCrash = new Audio('https://assets.mixkit.co/sfx/preview/mixkit-arcade-retro-game-over-213.mp3');
+    const soundGameOver = new Audio('https://assets.mixkit.co/sfx/preview/mixkit-wrong-sonar-alert-2069.mp3');
+
+    // Elementy
+    const startScreen = document.getElementById('start-screen');
+    const gameOverScreen = document.getElementById('game-over-screen');
+    const gameArea = document.getElementById('game-area');
+    const nicknameInput = document.getElementById('nickname');
+    const startButton = document.getElementById('start-button');
+    const restartButton = document.getElementById('restart-button');
+    const tweetScoreBtn = document.getElementById('tweet-score-btn');
+    const scoreDisplay = document.getElementById('score');
+    const finalScoreDisplay = document.getElementById('final-score');
+    const bestScoreDisplay = document.getElementById('best-score');
+    const leaderboardList = document.getElementById('leaderboard-list');
+    const top10Left = document.getElementById('top10-left');
+    const top10Right = document.getElementById('top10-right');
+    const player = document.getElementById('player');
+
+    // Gra
+    let score = 0;
+    let gameSpeed = 5;
+    let isDucking = false;
+    let obstacles = [];
+    let gameInterval;
+    let playerName = 'Anon';
+    let leaderboard = JSON.parse(localStorage.getItem('cryptoLeaderboard')) || [];
+    const TWITTER_HANDLE = '@ProfitAII';
+
+    // Zakres ruchu
+    const MIN_BOTTOM = 50;
+    const MAX_BOTTOM = 350;
+    const MOVE_SPEED = 8;
+
+    // Sterowanie ciągłe
+    let keyUp = false;
+    let keyDown = false;
+
+    // Aktualizuj top 3
+    function updateLeaderboardTop3() {
+      const top3 = leaderboard
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 3);
+
+      leaderboardList.innerHTML = '';
+      top3.forEach(p => {
+        const li = document.createElement('li');
+        li.textContent = `${p.name}: ${p.score}`;
+        leaderboardList.appendChild(li);
+      });
+    }
+
+    updateLeaderboardTop3();
+
+    // Zapisz wynik
+    function saveScore(name, score) {
+      leaderboard.push({ name, score: parseInt(score) });
+      localStorage.setItem('cryptoLeaderboard', JSON.stringify(leaderboard));
+      updateLeaderboardTop3();
+      updateTop10List();
+    }
+
+    // Pobierz rekord
+    function getBestScore() {
+      const playerScores = leaderboard.filter(p => p.name === playerName);
+      return playerScores.length > 0
+        ? Math.max(...playerScores.map(p => parseInt(p.score)))
+        : 0;
+    }
+
+    // Aktualizuj Top 10 po przegranej (5 lewo, 5 prawo)
+    function updateTop10List() {
+      const sorted = leaderboard
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 10);
+
+      top10Left.innerHTML = '';
+      top10Right.innerHTML = '';
+
+      sorted.forEach((p, index) => {
+        const li = document.createElement('li');
+        li.textContent = `${p.name}: ${p.score}`;
+        if (index < 5) {
+          top10Left.appendChild(li);
+        } else {
+          top10Right.appendChild(li);
+        }
+      });
+
+      // Wypełnij puste miejsca
+      for (let i = sorted.length; i < 5; i++) {
+        const li = document.createElement('li');
+        li.textContent = '–';
+        li.style.color = '#555';
+        top10Left.appendChild(li);
+      }
+      for (let i = Math.max(sorted.length, 5); i < 10; i++) {
+        const li = document.createElement('li');
+        li.textContent = '–';
+        li.style.color = '#555';
+        top10Right.appendChild(li);
+      }
+    }
+
+    // Start gry
+    startButton.addEventListener('click', () => {
+      const name = nicknameInput.value.trim() || 'Anon';
+      playerName = name.length > 15 ? name.slice(0, 15) : name;
+      startScreen.style.display = 'none';
+      gameArea.style.display = 'block';
+      startGame();
+    });
+
+    // Restart
+    restartButton.addEventListener('click', () => {
+      gameOverScreen.style.display = 'none';
+      gameArea.style.display = 'block';
+      startGame();
+    });
+
+    // Ruch ciągły – płynny, bez opóźnień
+    function movePlayer() {
+      const current = parseInt(player.style.bottom) || 50;
+      let next = current;
+
+      if (keyUp && !isDucking) {
+        next = Math.min(current + MOVE_SPEED, MAX_BOTTOM);
+      }
+      if (keyDown && !isDucking) {
+        next = Math.max(current - MOVE_SPEED, MIN_BOTTOM);
+      }
+
+      if (next !== current) {
+        player.style.bottom = next + 'px';
+        if (Math.random() < 0.3) soundMove.play();
+      }
+    }
+
+    // Kucnięcie
+    function duck() {
+      if (isDucking) return;
+      isDucking = true;
+      player.classList.add('ducking');
+    }
+
+    function stopDucking() {
+      if (isDucking) {
+        isDucking = false;
+        player.classList.remove('ducking');
+      }
+    }
+
+    // Tworzenie przeszkody
+    function createObstacle() {
+      const obstacle = document.createElement('div');
+      obstacle.classList.add('obstacle');
+      gameArea.appendChild(obstacle);
+
+      if (Math.random() > 0.5) obstacle.classList.add('green');
+
+      const height = 50 + Math.floor(Math.random() * 100);
+      obstacle.style.height = `${height}px`;
+
+      if (Math.random() > 0.5) {
+        obstacle.style.bottom = '50px';
+        obstacle.style.top = 'auto';
+      } else {
+        obstacle.style.top = '0';
+        obstacle.style.bottom = 'auto';
+      }
+
+      obstacle.style.right = '0';
+      obstacle.passed = false;
+      obstacles.push(obstacle);
+
+      setTimeout(() => {
+        if (obstacle.parentElement) {
+          gameArea.removeChild(obstacle);
+        }
+        obstacles = obstacles.filter(o => o !== obstacle);
+      }, 10000);
+    }
+
+    // Ruch przeszkód + punkt za minięcie
+    function moveObstacles() {
+      const playerRect = player.getBoundingClientRect();
+      obstacles.forEach(obs => {
+        const right = parseInt(window.getComputedStyle(obs).right);
+        obs.style.right = `${right + gameSpeed}px`;
+
+        if (!obs.passed && right + gameSpeed > window.innerWidth - 50 && right + gameSpeed < window.innerWidth - 40) {
+          obs.passed = true;
+          score++;
+          scoreDisplay.textContent = score;
+          if (score % 20 === 0) {
+            gameSpeed += 0.3;
+          }
+        }
+      });
+    }
+
+    // Kolizja
+    function checkCollision() {
+      const playerRect = player.getBoundingClientRect();
+
+      obstacles.forEach(obs => {
+        const obsRect = obs.getBoundingClientRect();
+        if (
+          playerRect.left < obsRect.right &&
+          playerRect.right > obsRect.left &&
+          playerRect.top < obsRect.bottom &&
+          playerRect.bottom > obsRect.top
+        ) {
+          gameOver();
+        }
+      });
+    }
+
+    // Graj
+    function gameLoop() {
+      movePlayer();
+      moveObstacles();
+      checkCollision();
+    }
+
+    // Start gry
+    function startGame() {
+      score = 0;
+      gameSpeed = 5;
+      obstacles = [];
+      isDucking = false;
+      keyUp = false;
+      keyDown = false;
+
+      player.style.bottom = '50px';
+      document.querySelectorAll('.obstacle').forEach(o => o.remove());
+      scoreDisplay.textContent = '0';
+
+      gameInterval = setInterval(gameLoop, 20);
+      setInterval(createObstacle, 1500);
+    }
+
+    // Koniec gry
+    function gameOver() {
+      clearInterval(gameInterval);
+      soundCrash.play();
+      setTimeout(() => soundGameOver.play(), 500);
+
+      const best = getBestScore();
+      finalScoreDisplay.textContent = `Twój wynik: ${score}`;
+      bestScoreDisplay.textContent = `Twój rekord: ${best}`;
+      saveScore(playerName, score);
+
+      gameArea.style.display = 'none';
+      gameOverScreen.style.display = 'flex';
+    }
+
+    // Twitter
+    tweetScoreBtn.addEventListener('click', () => {
+      const text = encodeURIComponent(
+        `Zginąłem w Bitcoin Runner… ₿ Zdobyłem ${score} punktów w #BitcoinRunner!\n` +
+        `Czy jesteś w stanie mnie pokonać?\n` +
+        `@ProfitAII – dzięki za inspirację!\n` +
+        `https://bitcoin-runner.netlify.app`
+      );
+      window.open(`https://twitter.com/intent/tweet?text=${text}`, '_blank');
+    });
+
+    // Sterowanie klawiaturą – ciągłe
+    document.addEventListener('keydown', e => {
+      if (e.code === 'Space' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        keyUp = true;
+      }
+      if (e.key === 'ArrowDown') {
+        keyDown = true;
+      }
+      if (e.key === 's' || e.key === 'S') {
+        duck();
+      }
+    });
+
+    document.addEventListener('keyup', e => {
+      if (e.code === 'Space' || e.key === 'ArrowUp') {
+        keyUp = false;
+      }
+      if (e.key === 'ArrowDown') {
+        keyDown = false;
+      }
+      if (e.key === 's' || e.key === 'S') {
+        stopDucking();
+      }
+    });
+
+    // Sterowanie dotykiem
+    gameArea.addEventListener('touchstart', e => {
+      e.preventDefault();
+      const touchY = e.touches[0].clientY;
+      const midY = window.innerHeight / 2;
+      if (touchY < midY) keyUp = true;
+      else keyDown = true;
+    });
+
+    gameArea.addEventListener('touchend', () => {
+      keyUp = false;
+      keyDown = false;
+      stopDucking();
+    });
+
+    // Blokada przewijania
+    document.body.addEventListener('touchmove', e => {
+      if (!e.target.closest('#game-container')) return;
+      e.preventDefault();
+    }, { passive: false });
+  </script>
+</body>
+</html>
